@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "symkan"
+version = "0.1.0"
+description = "Symbolic-KAN: Kolmogorov-Arnold Networks with Discrete Symbolic Structure for Interpretable Learning, used as a physics-informed PDE/ODE solver"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Salah A. Faroughi" },
+    { name = "Farinaz Mostajeran" },
+]
+keywords = ["Kolmogorov-Arnold networks", "symbolic regression", "physics-informed", "PDE", "interpretable learning"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering",
+]
+# Runtime dependencies (same set as the original requirements.txt).
+dependencies = [
+    "torch>=2.0",
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "networkx",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+symkan-run = "symkan.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+src = ["src", "tests", "examples", "scripts"]
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes (undefined names, unused imports), I: import sorting.
+select = ["E", "F", "W", "I"]
+# E501: a few long lines are kept verbatim from the original research code.
+# E731: lambda assignments are used for the (u, f) reference-solution pairs.
+ignore = ["E501", "E731"]
+
+[tool.ruff.lint.per-file-ignores]
+# Scientific code copied verbatim from the original research implementation:
+# single-line "a; b" statements and one unused local are kept rather than
+# rewritten (E701/E702/F841 are style-only).
+"src/symkan/models/network.py" = ["E702"]
+"src/symkan/primitives.py" = ["E701"]
+"src/symkan/problems/laplace.py" = ["E702"]
+"src/symkan/symbolic/export.py" = ["E701"]
+"src/symkan/training/trainer.py" = ["E702"]
+"src/symkan/visualization/architecture_plots.py" = ["E701", "F841"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["symkan"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

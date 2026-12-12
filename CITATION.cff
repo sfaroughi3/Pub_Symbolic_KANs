@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+type: software
+title: "Symbolic-KAN: Kolmogorov-Arnold Networks with Discrete Symbolic Structure for Interpretable Learning"
+authors:
+  - family-names: Faroughi
+    given-names: Salah A.
+    affiliation: "Department of Chemical Engineering, University of Utah, Salt Lake City, UT 84112, USA"
+  - family-names: Mostajeran
+    given-names: Farinaz
+    affiliation: "Department of Chemical Engineering, University of Utah, Salt Lake City, UT 84112, USA"
+license: MIT
+version: 0.1.0
+# Add repository-code, doi and date-released once the repository / paper are published.

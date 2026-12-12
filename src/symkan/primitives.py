@@ -1,45 +1,33 @@
-"""Symbolic--KAN: Kolmogorov-Arnold Networks with Discrete Symbolic Structure  
-   for Interpretable Learning
+"""
+Paper: Symbolic-KAN: Kolmogorov-Arnold Networks with Discrete Symbolic
+       Structure for Interpretable Learning
+Authors: Prof. Salah A. Faroughi (original author);
+         Dr. Farinaz Mostajeran (code modifications and improvements)
+Developed at: Department of Chemical Engineering, University of Utah,
+              Salt Lake City, Utah 84112, USA
 
-DEVELOPED AT:  
-    Department of Chemical Engineering  
-    University of Utah, Salt Lake City  
-    Utah 84112, USA  
+Module: symkan.primitives
+Description: Library of scalar primitive functions phi(z) that can be
+selected on the edges of a Symbolic-KAN, together with their plain-text
+and LaTeX formatting used for the symbolic export.
 
-ORIGINAL AUTHOR:  
-    Prof. Salah A. Faroughi  
+This module implements part of the methodology described in the paper.
+The scientific formulation and computational logic are based on the
+original research implementation (``primitiveUtil.py``).  The only
+additions are ``KNOWN_KINDS`` / ``is_known`` (used to validate the
+primitive library chosen in the configuration) and type hints.
 
-CODE MODIFICATIONS AND IMPROVEMENTS:  
-    Dr. Farinaz Mostajeran  
-
-
-MIT License
-
-Copyright (c) 2024 Prof. Salah A. Faroughi  
-
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT License, Copyright (c) 2024 Prof. Salah A. Faroughi
+(see the LICENSE file for the full license text)
 """
 
+from __future__ import annotations
+
+from typing import Tuple, Union
 
 import torch
-from typing import Union
+
+__all__ = ["PrimitiveLibrary", "Number"]
 
 Number = Union[float, int]
 
@@ -55,6 +43,23 @@ class PrimitiveLibrary:
 
     EPS = 1e-6
 
+    #: Names accepted by ``apply``.  "id" and "x" are synonyms.
+    KNOWN_KINDS: Tuple[str, ...] = (
+        "id", "x", "zero", "const",
+        "x2", "x3", "x4", "x5", "sqrtx",
+        "abs", "sign", "relu", "softplus", "sigmoid", "swish",
+        "sin", "cos", "tan",
+        "tanh", "sinh", "cosh", "sech",
+        "exp", "exp_m1", "log", "log1p",
+        "inv", "rsqrt", "gauss", "lorentz",
+        "elu", "softsign",
+    )
+
+    @classmethod
+    def is_known(cls, kind: str) -> bool:
+        """True if ``kind`` is a primitive name that ``apply`` understands."""
+        return kind in cls.KNOWN_KINDS
+
     # ------------------------------------------------------------------
     # 1) NUMERICAL EVALUATION
     # ------------------------------------------------------------------
@@ -62,8 +67,9 @@ class PrimitiveLibrary:
     def apply(kind: str,
               z: torch.Tensor) -> torch.Tensor:
         """
-        Evaluate primitive 'kind' at z, then apply amp * y + bias.
-        This matches your original pattern.
+        Evaluate the base function of primitive 'kind' at z.
+        (The affine output transform amp * y + bias is applied by the caller,
+        see ``SymbolicPrimitive.forward``.)
         """
         k = kind
         eps = PrimitiveLibrary.EPS
@@ -130,7 +136,7 @@ class PrimitiveLibrary:
             # log|z| with epsilon
             y = torch.log(z.abs() + eps)
         elif k == "log1p":
-            # your original log1p(sqrt(z^2 + eps))
+            # log1p(sqrt(z^2 + eps)) as in the original implementation
             y = torch.log1p(torch.sqrt(z * z + eps))
 
         # ---- rational / inverse-like ----
@@ -167,7 +173,7 @@ class PrimitiveLibrary:
         if isinstance(v, torch.Tensor):
             return float(v.detach().cpu().item())
         return float(v)
-    
+
     @staticmethod
     def _fnum(v, tol=1e-12):
         if abs(v) < tol: return "0"
@@ -177,7 +183,7 @@ class PrimitiveLibrary:
     # 2) COMPACT STRING FORMAT (human-readable, not strict LaTeX)
     # ------------------------------------------------------------------
     @staticmethod
-   
+
     def primitive_params_to_str(kind: str,
                                 gamma: Union[Number, torch.Tensor],
                                 beta: Union[Number, torch.Tensor],
@@ -285,7 +291,7 @@ class PrimitiveLibrary:
 
         return k, base, f"{fmt(amp)} * [{base}] {fmt(bias)}"
 
-    
+
     # ------------------------------------------------------------------
     # 3) FULL LaTeX FORMAT
     # ------------------------------------------------------------------

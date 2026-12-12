@@ -1,0 +1,12 @@
+# Normalise line endings of text files; keep scientific binaries untouched.
+* text=auto eol=lf
+*.py   text diff=python
+*.md   text
+*.toml text
+*.yaml text
+*.yml  text
+*.cff  text
+*.png  binary
+*.pdf  binary
+*.pt   binary
+*.npy  binary
